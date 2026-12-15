@@ -101,9 +101,6 @@ func newApp() (*app, error) {
 		if len(a.admins) == 0 {
 			a.admins["admin@example.com"] = true
 		}
-		if err := seedDemo(db); err != nil {
-			return nil, err
-		}
 	case m.user == "" || m.pass == "":
 		return nil, fmt.Errorf("set SMTP_USER and SMTP_PASS so login links can be emailed, or DEMO=1 to try it out")
 	default:

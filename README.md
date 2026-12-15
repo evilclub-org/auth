@@ -6,7 +6,7 @@ Who's who at evilclub.org: login by email link, sessions, devices, API tokens an
 DEMO=1 go run .    # http://localhost:8080/login: no email, the link shows on the page
 ```
 
-In DEMO, log in as `admin@example.com` for the admin pages, or as any new address to pick a handle. A few made-up members are there to try things on.
+In DEMO, log in as `admin@example.com` for the admin pages, or as any new address to pick a handle. It starts empty: no made-up members.
 
 ## How login works
 
@@ -71,7 +71,7 @@ Caddy checks it like a cookie and strips it before the request reaches an app.
 | `SITE_HOOK` | `http://site:8080` | where site listens |
 | `SITE_URL` | `https://evilclub.org` | origin for links in emails; `https` turns on the `__Host-` cookie |
 | `DATA_DIR` | `data` (`/data` in Docker) | where `auth.db` lives |
-| `DEMO` | | `1` = no email, sample members. Never on the server |
+| `DEMO` | | `1` = no email: the login link shows on the page. Never on the server |
 | `PORT` | `8080` | |
 
 Auth won't start without SMTP unless `DEMO=1`, so a missing setting can't quietly break login.
@@ -112,6 +112,6 @@ internal.go  what site may ask (with INTERNAL_KEY), and what auth tells it
 store.go     the SQLite schema and every query
 mail.go      SMTP over TLS
 limit.go     rate limits, client IP, device names
-import.go    old sign-ups and gallery accounts; DEMO's sample members
+import.go    old sign-ups and gallery accounts
 templates/   the pages, on the kit's layout
 ```
