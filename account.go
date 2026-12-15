@@ -167,5 +167,4 @@ var meSide = []ui.Link{
 	{Text: "account", Href: "/me", Key: "a"},
 	{Text: "profile", Href: "/me/profile", Key: "p"},
 	{Text: "notifications", Href: "/me/notify", Key: "n"},
-	{Text: "become-evil", Href: "/become-evil", Key: "b"},
 }

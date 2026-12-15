@@ -303,7 +303,10 @@ func (a *app) pickHandle(w http.ResponseWriter, r *http.Request, u *user, _ int6
 	}
 	a.db.log("@" + handle + " joined")
 	a.tell("/_site/joined", map[string]string{"handle": handle, "email_hash": emailHash(u.Email)})
-	back(w, r, next)
+	if next == "/" {
+		next = "/events"
+	}
+	back(w, r, "/hello?next="+url.QueryEscape(next)) // site's three optional questions, then on
 }
 
 // ---- rules

@@ -183,7 +183,7 @@ func TestFirstLogin(t *testing.T) {
 		}
 	}
 	w = b.post("/welcome", url.Values{"handle": {"@Nyx"}, "next": {"/events/chess"}})
-	if w.Header().Get("Location") != "/events/chess" {
+	if w.Header().Get("Location") != "/hello?next=%2Fevents%2Fchess" { // the questions, then on
 		t.Fatalf("after the handle: %d %s", w.Code, w.Header().Get("Location"))
 	}
 	if got := b.who(); got != "nyx member" {
