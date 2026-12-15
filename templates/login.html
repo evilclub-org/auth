@@ -1,0 +1,16 @@
+{{define "main"}}
+<p class="k-prompt">login</p>
+<h1>log in</h1>
+<form class="k-panel k-form" method="post" action="/login">
+  {{field .Data.Email}}
+  <input type="hidden" name="next" value="{{.Data.Next}}">
+  <div><button class="k-cmd k-primary">send-link</button></div>
+</form>
+<p class="k-dim k-small">New here? Same form: your account is made the first time you log in.</p>
+{{if .Data.Demo}}
+<div class="k-note">
+  <p><span class="k-accent">demo.</span> No email goes out; the link shows on the next page.
+  Use <b>admin@example.com</b> for the admin pages, or any new address to pick a handle.</p>
+</div>
+{{end}}
+{{end}}

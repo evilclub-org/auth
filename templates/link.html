@@ -1,0 +1,29 @@
+{{define "main"}}
+{{with .Data}}
+{{if not .Why}}
+<p class="k-prompt">login --confirm</p>
+<h1>log in as {{.As}}?</h1>
+<form method="post" action="/login/link">
+  <input type="hidden" name="t" value="{{.Token}}">
+  <button class="k-cmd k-primary" autofocus>confirm-login</button>
+</form>
+<p class="k-dim k-small">Didn't ask for this? Close the tab: nothing happens until the button is pressed.</p>
+{{else}}
+<p class="k-prompt">login --confirm</p>
+{{if eq .Why "used"}}
+<h1>that link was already used</h1>
+<p>Each link works once. If you didn't use it yourself, ask for a new one and log out the device you don't know on your account page.</p>
+{{else if eq .Why "expired"}}
+<h1>that link ran out</h1>
+<p>Links work for 20 minutes. Ask for a fresh one.</p>
+{{else if eq .Why "banned"}}
+<h1>this account is banned</h1>
+<p>If you think that's a mistake, talk to an admin.</p>
+{{else}}
+<h1>that link doesn't work</h1>
+<p>It may have been cut off on the way. Ask for a new one.</p>
+{{end}}
+{{if ne .Why "banned"}}<p><a class="k-cmd k-primary" href="/login">login</a></p>{{end}}
+{{end}}
+{{end}}
+{{end}}

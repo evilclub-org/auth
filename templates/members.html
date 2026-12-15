@@ -1,0 +1,32 @@
+{{define "main"}}
+<p class="k-prompt">ls ~/members</p>
+<h1>members <span class="k-dim">{{len .Data}}</span></h1>
+<div class="k-scroll">
+<table class="k-table">
+  <thead><tr><th>handle</th><th>email</th><th>role</th><th>joined</th><th>seen</th><th></th></tr></thead>
+  <tbody>
+  {{- range .Data}}
+    <tr{{if not .Banned.IsZero}} class="k-faded"{{end}}>
+      <td>{{if .Handle}}@{{.Handle}}{{else}}<span class="k-dim">no handle yet</span>{{end}}{{if .You}} <span class="k-dim">(you)</span>{{end}}</td>
+      <td class="k-dim">{{.Email}}</td>
+      <td>{{chip .Role}}{{if not .Banned.IsZero}} {{chip "banned"}}{{end}}{{if not .Deleting.IsZero}} {{chip "paused" "leaving"}}{{end}}{{with .Source}} {{chip "plain" (print "from " .)}}{{end}}</td>
+      <td class="k-dim">{{date .Joined}}</td>
+      <td class="k-dim">{{ago .Seen}}</td>
+      <td class="k-end">
+        {{- if .Fixed}}<span class="k-dim k-small">set in ADMIN_EMAILS</span>
+        {{- else if not .You}}
+        <div class="k-actions">
+          {{if not .Banned.IsZero}}
+          {{- else if eq .Role "admin"}}<form method="post" action="/admin/members/{{.ID}}/member"><button class="k-btn">make member</button></form>
+          {{- else}}<form method="post" action="/admin/members/{{.ID}}/admin"><button class="k-btn">make admin</button></form>{{end}}
+          {{if .Banned.IsZero}}<form method="post" action="/admin/members/{{.ID}}/ban"><button class="k-btn" data-confirm="really ban?">ban</button></form>
+          {{- else}}<form method="post" action="/admin/members/{{.ID}}/unban"><button class="k-btn">unban</button></form>{{end}}
+        </div>
+        {{- end}}
+      </td>
+    </tr>
+  {{- end}}
+  </tbody>
+</table>
+</div>
+{{end}}

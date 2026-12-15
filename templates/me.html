@@ -1,0 +1,67 @@
+{{define "main"}}
+{{with .Data}}
+<p class="k-prompt">whoami</p>
+<h1>@{{.User.Handle}} {{chip .Role}}</h1>
+<p class="k-dim">{{.User.Email}} · joined {{date .User.Joined}}</p>
+
+{{if not .User.Deleting.IsZero}}
+<div class="k-note">
+  <p><span class="k-accent">leaving.</span> This account, and everything kept about it here, is deleted on {{date .User.Deleting}}.</p>
+  <form method="post" action="/me/stay"><button class="k-cmd k-primary">stay</button></form>
+</div>
+{{end}}
+
+<h2>devices</h2>
+<p class="k-dim">Everywhere you're logged in. Logging one out works at once.</p>
+<div class="k-rows k-tight">
+{{- range .Devices}}
+  <div class="k-row">
+    <span class="k-grow">{{.Device}}{{if .ThisDevice}} <span class="k-accent">· this one</span>{{end}}</span>
+    <span class="k-dim">{{if .ThisDevice}}now{{else}}seen {{ago .Seen}}{{end}}</span>
+    <span class="k-end"><form method="post" action="/me/devices/{{.ID}}/logout"><button class="k-btn">log out</button></form></span>
+  </div>
+{{- end}}
+</div>
+{{with .NewLink}}
+<div class="k-note">
+  <p><span class="k-accent">open this on the other device</span> within 10 minutes. It works once, and only logs in as you.</p>
+  {{copyline .}}
+</div>
+{{else}}
+<form method="post" action="/me/devices/link"><button class="k-cmd">log-in-another-device</button></form>
+{{end}}
+
+<h2>tokens</h2>
+<p class="k-dim">For scripts: send <code>Authorization: Bearer evil_…</code> and the club sees you. Keep one like a password.</p>
+{{with .NewToken}}
+<div class="k-note">
+  <p><span class="k-accent">copy it now:</span> it won't be shown again.</p>
+  {{copyline .}}
+</div>
+{{end}}
+{{if .Tokens}}
+<div class="k-rows k-tight">
+{{- range .Tokens}}
+  <div class="k-row">
+    <span class="k-grow">{{.Name}}</span>
+    <span class="k-dim">made {{date .Created}} · used {{ago .Used}}</span>
+    <span class="k-end"><form method="post" action="/me/tokens/{{.ID}}/delete"><button class="k-btn" data-confirm="really delete?">delete</button></form></span>
+  </div>
+{{- end}}
+</div>
+{{end}}
+<form class="k-form k-cols" method="post" action="/me/tokens">
+  {{field .TokenName}}
+  <div class="k-span"><button class="k-cmd">make-token</button></div>
+</form>
+
+<h2>you and your data</h2>
+<div class="k-actions">
+  <a class="k-cmd" href="/me/export" download>download-my-data</a>
+  <form method="post" action="/logout"><button class="k-cmd">logout</button></form>
+  {{if .User.Deleting.IsZero}}
+  <form method="post" action="/me/leave"><button class="k-btn" data-confirm="really? you get 14 days to change your mind">delete my account</button></form>
+  {{end}}
+</div>
+{{end}}
+{{end}}

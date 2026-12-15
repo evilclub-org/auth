@@ -1,0 +1,4 @@
+.env
+data/
+/auth
+.DS_Store

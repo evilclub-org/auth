@@ -1,0 +1,17 @@
+{{define "main"}}
+{{with .Data}}
+<p class="k-prompt">useradd</p>
+<h1>welcome to evil club</h1>
+{{if .Name}}
+<div class="k-note">
+  <p><span class="k-accent">welcome back, {{.Name}}.</span> You signed up on {{date .Since}}, and that's this account now.</p>
+</div>
+{{end}}
+<p>One last thing: your handle.</p>
+<form class="k-panel k-form" method="post" action="/welcome">
+  {{field .Handle}}
+  <input type="hidden" name="next" value="{{.Next}}">
+  <div><button class="k-cmd k-primary">join</button></div>
+</form>
+{{end}}
+{{end}}
