@@ -120,8 +120,8 @@ type link struct {
 }
 
 type entry struct {
-	At   time.Time
-	What string
+	At   time.Time `json:"at"`
+	What string    `json:"what"`
 }
 
 var errTaken = errors.New("handle taken")
@@ -162,6 +162,10 @@ func when(v sql.NullInt64) time.Time {
 
 func (s *store) userByEmail(email string) (*user, error) {
 	return scanUser(s.db.QueryRow(`SELECT `+userCols+` FROM users u WHERE u.email = ?`, email))
+}
+
+func (s *store) userByHandle(handle string) (*user, error) {
+	return scanUser(s.db.QueryRow(`SELECT `+userCols+` FROM users u WHERE u.handle = ?`, handle))
 }
 
 func (s *store) userByID(id int64) (*user, error) {
@@ -422,13 +426,14 @@ func (s *store) activity(limit int) ([]entry, error) {
 // ---- upkeep
 
 // sweep deletes what has run out: sessions, day-old links, and accounts whose grace period is over.
-func (s *store) sweep() error {
+// sweep deletes what ran out, and returns the handles of accounts it deleted.
+func (s *store) sweep() ([]string, error) {
 	now := s.now().Unix()
 	rows, err := s.db.Query(`SELECT coalesce(handle, email) FROM users WHERE delete_at <= ?`, now)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	var gone []string
+	var gone, handles []string
 	for rows.Next() {
 		var who string
 		rows.Scan(&who)
@@ -441,18 +446,19 @@ func (s *store) sweep() error {
 		`DELETE FROM users WHERE delete_at <= ?`,
 	} {
 		if _, err := s.db.Exec(q, now); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	for _, who := range gone {
 		if strings.Contains(who, "@") {
 			who = "an unnamed account" // never write an email into the log
 		} else {
+			handles = append(handles, who)
 			who = "@" + who
 		}
 		s.log(who + " was deleted, as they asked")
 	}
-	return nil
+	return handles, nil
 }
 
 func (s *store) tx(f func(*sql.Tx) error) error {

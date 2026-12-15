@@ -3,7 +3,7 @@
 {{if not .Why}}
 <p class="k-prompt">login --confirm</p>
 <h1>log in as {{.As}}?</h1>
-<form method="post" action="/login/link">
+<form class="k-solo" method="post" action="/login/link">
   <input type="hidden" name="t" value="{{.Token}}">
   <button class="k-cmd k-primary" autofocus>confirm-login</button>
 </form>
@@ -23,7 +23,7 @@
 <h1>that link doesn't work</h1>
 <p>It may have been cut off on the way. Ask for a new one.</p>
 {{end}}
-{{if ne .Why "banned"}}<p><a class="k-cmd k-primary" href="/login">login</a></p>{{end}}
+{{if ne .Why "banned"}}<div class="k-solo"><a class="k-cmd k-primary" href="/login">login</a></div>{{end}}
 {{end}}
 {{end}}
 {{end}}

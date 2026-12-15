@@ -304,8 +304,11 @@ func TestAdminGuards(t *testing.T) {
 	if w := boss.get("/admin/members"); w.Code != 200 || !strings.Contains(w.Body.String(), "nyx@example.com") {
 		t.Errorf("members page = %d", w.Code)
 	}
-	if w := boss.get("/admin/activity"); !strings.Contains(w.Body.String(), "@boss made an admin: @nyx") {
-		t.Error("activity doesn't show the promotion")
+	if list, _ := ta.db.activity(10); list[0].What != "@boss made an admin: @nyx" {
+		t.Errorf("activity says %q", list[0].What)
+	}
+	if w := boss.get("/admin/members.csv"); !strings.Contains(w.Body.String(), "nyx,nyx@example.com,admin") {
+		t.Errorf("csv = %s", w.Body)
 	}
 }
 
@@ -443,5 +446,36 @@ func TestMailHeaders(t *testing.T) {
 	}
 	if !strings.Contains(m, "multipart/alternative") || !strings.Contains(m, "text/html") {
 		t.Error("not a text+html message")
+	}
+}
+
+// The internal API needs the shared key, and never hands out an email.
+func TestInternal(t *testing.T) {
+	ta := newTestApp(t)
+	ta.key = "k3y"
+	member(t, ta, "nyx@example.com", "nyx")
+	site := ta.browser()
+	if w := site.get("/_auth/members"); w.Code != http.StatusForbidden {
+		t.Fatalf("members without the key = %d", w.Code)
+	}
+	site.header.Set("X-Evil-Key", "wrong")
+	if w := site.get("/_auth/members"); w.Code != http.StatusForbidden {
+		t.Fatalf("members with a wrong key = %d", w.Code)
+	}
+	site.header.Set("X-Evil-Key", "k3y")
+	body := site.get("/_auth/members").Body.String()
+	if !strings.Contains(body, `"handle":"nyx"`) || strings.Contains(body, "@example.com") {
+		t.Errorf("members = %s", body)
+	}
+	n := len(ta.mails)
+	r := httptest.NewRequest("POST", "/_auth/send", strings.NewReader(`{"handles":["nyx","ghost"],"subject":"hi","text":"hello","link":"/events"}`))
+	r.Header.Set("X-Evil-Key", "k3y")
+	w := httptest.NewRecorder()
+	ta.h.ServeHTTP(w, r)
+	if !strings.Contains(w.Body.String(), `"sent":1`) || !strings.Contains(w.Body.String(), `"missing":["ghost"]`) {
+		t.Errorf("send = %s", w.Body)
+	}
+	if len(ta.mails) != n+1 || ta.mails[n].to != "nyx@example.com" || ta.mails[n].link != "https://evilclub.test/events" {
+		t.Errorf("mail = %+v", ta.mails[n:])
 	}
 }

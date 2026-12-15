@@ -47,7 +47,7 @@ func (a *app) showMe(w http.ResponseWriter, r *http.Request, code int, u *user, 
 	d.User, d.Role = u, a.role(u)
 	d.TokenName.Name, d.TokenName.Label, d.TokenName.Placeholder = "name", "name it", "backup script"
 	d.TokenName.Required, d.TokenName.Autocomplete = true, "off"
-	a.render(w, r, code, "me", u, ui.Page{Title: "@" + u.Handle + " · evil club", Path: "~/me", Status: st, Data: d})
+	a.render(w, r, code, "me", u, ui.Page{Title: "@" + u.Handle + " · evil club", Path: "~/me", Side: meSide, Current: "account", Status: st, Data: d})
 }
 
 // deviceLink makes a login link for this account, to open on a phone or another computer.
@@ -159,4 +159,13 @@ func (a *app) stay(w http.ResponseWriter, r *http.Request, u *user, _ int64) {
 	}
 	a.db.log("@" + u.Handle + " is staying")
 	back(w, r, "/me?done=staying")
+}
+
+// meSide is a member's own menu. Account is auth's; the rest are site's pages, so the two
+// apps keep the same list.
+var meSide = []ui.Link{
+	{Text: "account", Href: "/me", Key: "a"},
+	{Text: "profile", Href: "/me/profile", Key: "p"},
+	{Text: "notifications", Href: "/me/notify", Key: "n"},
+	{Text: "become-evil", Href: "/become-evil", Key: "b"},
 }

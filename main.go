@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/evilclub-org/kit/evil"
@@ -33,6 +34,12 @@ type app struct {
 	limit  *limiter
 	cookie string // "__Host-evil_session" over https, which also forces Secure and Path=/
 	secure bool
+	key    string // INTERNAL_KEY, shared with site
+	hook   string // where site listens for "someone joined", "someone logged in"
+
+	noteMu sync.Mutex // the login page's note, from site (see loginNote)
+	note   string
+	noteAt time.Time
 }
 
 func main() {
@@ -80,6 +87,8 @@ func newApp() (*app, error) {
 			a.admins[e] = true
 		}
 	}
+	a.key = evil.Env("INTERNAL_KEY", "")
+	a.hook = strings.TrimSuffix(evil.Env("SITE_HOOK", "http://site:8080"), "/")
 	a.secure = strings.HasPrefix(site, "https://")
 	a.cookie = "evil_session"
 	if a.secure {
@@ -112,6 +121,9 @@ func (a *app) routes() http.Handler {
 	// for Caddy and other apps; never routed from outside
 	mux.HandleFunc("GET /_auth/check", a.check)
 	mux.HandleFunc("GET /api/me", a.apiMe)
+	mux.HandleFunc("GET /_auth/members", a.internal(a.internalMembers))
+	mux.HandleFunc("GET /_auth/activity", a.internal(a.internalActivity))
+	mux.HandleFunc("POST /_auth/send", a.internal(a.internalSend))
 
 	mux.HandleFunc("GET /login", a.loginPage)
 	mux.HandleFunc("POST /login", a.sendLink)
@@ -131,8 +143,8 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("POST /me/stay", a.member(a.stay))
 
 	mux.HandleFunc("GET /admin/members", a.admin(a.membersPage))
+	mux.HandleFunc("GET /admin/members.csv", a.admin(a.membersCSV))
 	mux.HandleFunc("POST /admin/members/{id}/{do}", a.admin(a.memberDo))
-	mux.HandleFunc("GET /admin/activity", a.admin(a.activityPage))
 
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		a.ui.Error(w, r, http.StatusNotFound, ui.Page{})
@@ -246,8 +258,12 @@ func pathID(r *http.Request) int64 {
 // upkeep clears out what has run out, once now and then hourly.
 func (a *app) upkeep() {
 	for {
-		if err := a.db.sweep(); err != nil {
+		gone, err := a.db.sweep()
+		if err != nil {
 			log.Printf("sweep: %v", err)
+		}
+		for _, h := range gone { // site forgets them too: profile, entries, awards
+			a.tell("/_site/gone", map[string]string{"handle": h})
 		}
 		a.limit.forget(time.Now())
 		time.Sleep(time.Hour)

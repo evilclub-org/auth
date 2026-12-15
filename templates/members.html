@@ -1,11 +1,15 @@
 {{define "main"}}
 <p class="k-prompt">ls ~/members</p>
-<h1>members <span class="k-dim">{{len .Data}}</span></h1>
+<h1>members <span class="k-dim">{{.Data.Total}}</span></h1>
+<form class="k-actions" method="get" action="/admin/members" role="search">
+  {{field .Data.Find}}
+  <a class="k-btn" href="/admin/members.csv" download>export csv</a>
+</form>
 <div class="k-scroll">
 <table class="k-table">
   <thead><tr><th>handle</th><th>email</th><th>role</th><th>joined</th><th>seen</th><th></th></tr></thead>
   <tbody>
-  {{- range .Data}}
+  {{- range .Data.Rows}}
     <tr{{if not .Banned.IsZero}} class="k-faded"{{end}}>
       <td>{{if .Handle}}@{{.Handle}}{{else}}<span class="k-dim">no handle yet</span>{{end}}{{if .You}} <span class="k-dim">(you)</span>{{end}}</td>
       <td class="k-dim">{{.Email}}</td>
@@ -25,6 +29,8 @@
         {{- end}}
       </td>
     </tr>
+  {{- else}}
+    <tr><td colspan="6" class="k-empty">nobody matches.</td></tr>
   {{- end}}
   </tbody>
 </table>

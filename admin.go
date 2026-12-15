@@ -1,17 +1,29 @@
 package main
 
 import (
+	"encoding/csv"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/evilclub-org/kit/evil"
 	"github.com/evilclub-org/kit/ui"
 )
 
+// adminSide is the club's one admin menu. Members live here in auth; every other section is
+// site's. Both apps draw the same list, so admins never notice the seam.
 var adminSide = []ui.Link{
-	{Text: "members", Href: "/admin/members", Key: "1"},
-	{Text: "activity", Href: "/admin/activity", Key: "2"},
+	{Text: "overview", Href: "/admin", Key: "1"},
+	{Text: "members", Href: "/admin/members", Key: "2"},
+	{Text: "sign-ups", Href: "/admin/signups", Key: "3"},
+	{Text: "events", Href: "/admin/events", Key: "4"},
+	{Text: "quests", Href: "/admin/quests", Key: "5"},
+	{Text: "awards", Href: "/admin/awards", Key: "6"},
+	{Text: "notify", Href: "/admin/notify", Key: "7"},
+	{Text: "site text", Href: "/admin/text", Key: "8"},
+	{Text: "settings", Href: "/admin/settings", Key: "9"},
+	{Text: "activity", Href: "/admin/activity", Key: "0"},
 }
 
 type memberRow struct {
@@ -21,18 +33,60 @@ type memberRow struct {
 	You   bool
 }
 
+type membersData struct {
+	Rows  []memberRow
+	Total int
+	Find  ui.Field
+}
+
 func (a *app) membersPage(w http.ResponseWriter, r *http.Request, me *user, _ int64) {
 	list, err := a.db.members()
 	if err != nil {
 		a.fail(w, r, err)
 		return
 	}
-	rows := make([]memberRow, 0, len(list))
+	q := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("q")))
+	d := membersData{Total: len(list), Rows: []memberRow{}, Find: ui.Field{Name: "q", Type: "search", Value: q,
+		Label: "find", Placeholder: "grep handle or email", Key: "/", Autocomplete: "off"}}
 	for _, u := range list {
-		rows = append(rows, memberRow{u, a.role(&u), a.admins[strings.ToLower(u.Email)], u.ID == me.ID})
+		if q == "" || strings.Contains(strings.ToLower(u.Handle+" "+u.Email), q) {
+			d.Rows = append(d.Rows, memberRow{u, a.role(&u), a.admins[strings.ToLower(u.Email)], u.ID == me.ID})
+		}
 	}
 	a.render(w, r, http.StatusOK, "members", me, ui.Page{Title: "members · admin", Path: "~/admin/members",
-		Side: adminSide, Current: "members", Width: "wide", Refresh: true, Status: a.memberStatus(r), Data: rows})
+		Side: adminSide, Current: "members", Width: "wide", Status: a.memberStatus(r), Data: d})
+}
+
+// membersCSV is the member list for a spreadsheet. Admin-only, and it holds emails, so no-store.
+func (a *app) membersCSV(w http.ResponseWriter, r *http.Request, _ *user, _ int64) {
+	list, err := a.db.members()
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="evilclub-members.csv"`)
+	c := csv.NewWriter(w)
+	c.Write([]string{"handle", "email", "role", "joined", "last seen", "banned", "leaving"})
+	for _, u := range list {
+		c.Write([]string{u.Handle, csvSafe(u.Email), a.role(&u), day(u.Joined), day(u.Seen), day(u.Banned), day(u.Deleting)})
+	}
+	c.Flush()
+}
+
+func day(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.Format("2006-01-02")
+}
+
+// csvSafe stops a spreadsheet from running a cell as a formula.
+func csvSafe(s string) string {
+	if s != "" && strings.ContainsRune("=+-@\t\r", rune(s[0])) {
+		return "'" + s
+	}
+	return s
 }
 
 // memberStatus says what the last action did, with the action that undoes it.
@@ -101,14 +155,4 @@ func (a *app) memberDo(w http.ResponseWriter, r *http.Request, me *user, _ int64
 		"ban": "banned ", "unban": "unbanned ", "admin": "made an admin: ", "member": "made a member: ",
 	}[do] + who)
 	back(w, r, "/admin/members?did="+do+"&id="+strconv.FormatInt(u.ID, 10))
-}
-
-func (a *app) activityPage(w http.ResponseWriter, r *http.Request, me *user, _ int64) {
-	list, err := a.db.activity(200)
-	if err != nil {
-		a.fail(w, r, err)
-		return
-	}
-	a.render(w, r, http.StatusOK, "activity", me, ui.Page{Title: "activity · admin", Path: "~/admin/activity",
-		Side: adminSide, Current: "activity", Width: "wide", Refresh: true, Data: list})
 }

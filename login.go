@@ -56,6 +56,7 @@ type loginData struct {
 	Email ui.Field
 	Next  string
 	Demo  bool
+	Note  string // from site text
 }
 
 func (a *app) loginPage(w http.ResponseWriter, r *http.Request) {
@@ -69,7 +70,7 @@ func (a *app) loginPage(w http.ResponseWriter, r *http.Request) {
 
 func (a *app) showLogin(w http.ResponseWriter, r *http.Request, code int, email, problem, next string) {
 	a.render(w, r, code, "login", nil, ui.Page{Title: "log in · evil club", Path: "~/login", Width: "narrow",
-		Data: loginData{Next: next, Demo: a.demo, Email: ui.Field{
+		Data: loginData{Next: next, Demo: a.demo, Note: a.loginNote(), Email: ui.Field{
 			Name: "email", Type: "email", Value: email, Err: problem, Required: true,
 			Autocomplete: "email", Placeholder: "you@example.com",
 			Hint: "No password. We email you a link that logs you in.",
@@ -222,6 +223,7 @@ func (a *app) useLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.db.log("@" + u.Handle + " logged in on " + device)
+	a.tell("/_site/login", map[string]string{"handle": u.Handle, "device": device})
 	back(w, r, l.Next)
 }
 
@@ -300,6 +302,7 @@ func (a *app) pickHandle(w http.ResponseWriter, r *http.Request, u *user, _ int6
 		return
 	}
 	a.db.log("@" + handle + " joined")
+	a.tell("/_site/joined", map[string]string{"handle": handle, "email_hash": emailHash(u.Email)})
 	back(w, r, next)
 }
 

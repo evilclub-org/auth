@@ -23,10 +23,29 @@ Every secret (session cookie, link, token) is random and only its SHA-256 is sto
 |---|---|
 | `/login`, `/login/link`, `/welcome` | asking for a link, confirming it, picking a handle |
 | `/me` | your devices (log any one out), "log in another device" links, API tokens, download your data, delete your account (14 days to change your mind), logout |
-| `/admin/members` | everyone, with roles; make admin, ban (two clicks, undo in the status bar) |
-| `/admin/activity` | logins, joins, bans, role changes. Never an email |
+| `/admin/members` | everyone, with roles; search, CSV export, make admin, ban (two clicks, undo in the status bar) |
 | `/api/me` | `{"handle": "nyx", "role": "member"}` or `null`, for a page's script |
 | `/_auth/check` | Caddy's `forward_auth`. Always 200; headers only when someone is logged in |
+
+The other admin pages, and a member's profile and notification pages, are site's. Both apps draw the same menus, so it reads as one place.
+
+## Talking to site
+
+Auth and site call each other over the internal network, never through Caddy (which answers 404 for `/_auth/*` and `/_site/*`). Every call carries `X-Evil-Key: INTERNAL_KEY`; events run members' code, so being on the network isn't enough.
+
+| auth serves | for |
+|---|---|
+| `GET /_auth/members` | handles, roles, joined, last seen. No emails |
+| `GET /_auth/activity?limit=` | auth's side of the admin activity log |
+| `POST /_auth/send` | `{"handles", "subject", "text", "link"}`: site decides who and what, auth knows the addresses |
+
+| auth tells site | when |
+|---|---|
+| `POST /_site/joined` | someone picked a handle; carries a hash of the email, so old sign-up answers can follow without site seeing the address |
+| `POST /_site/login` | a device logged in (members can ask for an alert) |
+| `POST /_site/gone` | an account was deleted after its 14 days |
+
+Telling site never blocks a visitor: if site is down, logging in still works. The note under the login form comes from site's text, cached for a minute.
 
 A ban logs the member out everywhere and deletes their tokens, in one step.
 
@@ -48,6 +67,8 @@ Caddy checks it like a cookie and strips it before the request reaches an app.
 | `SMTP_HOST`, `SMTP_PORT` | `smtp.purelymail.com`, `465` | 465 is TLS; any other port uses STARTTLS |
 | `MAIL_FROM` | `SMTP_USER` | sender address |
 | `ADMIN_EMAILS` | | comma-separated; always admins, and the page can't demote or ban them |
+| `INTERNAL_KEY` | | shared with site; without it auth works alone (no welcome email, no login note) |
+| `SITE_HOOK` | `http://site:8080` | where site listens |
 | `SITE_URL` | `https://evilclub.org` | origin for links in emails; `https` turns on the `__Host-` cookie |
 | `DATA_DIR` | `data` (`/data` in Docker) | where `auth.db` lives |
 | `DEMO` | | `1` = no email, sample members. Never on the server |
@@ -86,7 +107,8 @@ docker compose run --rm auth import /data/old/submissions.jsonl /data/old/galler
 main.go      settings, routes, who's visiting, guards
 login.go     link → confirm → handle; Caddy's check; /api/me
 account.go   /me: devices, tokens, export, leaving
-admin.go     members and activity
+admin.go     members, their CSV; the admin menu both apps share
+internal.go  what site may ask (with INTERNAL_KEY), and what auth tells it
 store.go     the SQLite schema and every query
 mail.go      SMTP over TLS
 limit.go     rate limits, client IP, device names
