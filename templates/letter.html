@@ -43,38 +43,76 @@
 <h2>send</h2>
 {{if .Sending}}
   <p class="k-note" role="status">Sending… {{.L.Sent}} sent{{if .L.Failed}}, {{.L.Failed}} failed{{end}}. Leave this page open or not; it keeps going.</p>
+  <script>setTimeout(() => location.replace(location.pathname), 4000)</script>
 {{else}}
 <form method="post" action="/admin/letters/{{.L.ID}}/test">
   <button class="k-cmd{{if not .L.Ready}} k-primary{{end}}">send to me</button>
   <span class="k-dim k-small">{{if .L.Ready}}sent to you {{ago .L.Tested}}, after the last change{{else}}needed after every change{{end}}</span>
 </form>
-<form method="post" action="/admin/letters/{{.L.ID}}/send">
-<div class="k-scroll">
-<table class="k-table">
-  <thead><tr><th></th><th>who</th><th>email</th><th>from</th><th>{first}</th><th></th></tr></thead>
-  <tbody>
-  {{- range .To}}
-    <tr{{if or .Got .Stopped}} class="k-faded"{{end}}>
-      <td><input type="checkbox" name="to" value="{{.ID}}" aria-label="send to {{.Email}}"{{if not (or .Got .Stopped)}} checked{{else}} disabled{{end}}></td>
-      <td>{{if .Handle}}@{{.Handle}}{{else}}<span class="k-dim">not joined</span>{{end}}{{with .Name}} <span class="k-dim">· {{.}}</span>{{end}}</td>
-      <td class="k-dim">{{.Email}}</td>
-      <td class="k-dim">{{or .Source "here"}}</td>
-      <td>{{.First}}</td>
-      <td class="k-dim">{{if .Got}}got it{{end}}{{if and .Got .Stopped}} · {{end}}{{if .Stopped}}stopped letters{{end}}</td>
-    </tr>
-  {{- else}}
-    <tr><td colspan="6" class="k-empty">nobody to send to.</td></tr>
-  {{- end}}
-  </tbody>
-</table>
-</div>
+<form method="post" action="/admin/letters/{{.L.ID}}/send" id="send-form">
+<details class="k-fold" open>
+  <summary>not sent yet <span class="k-dim">{{len .To}}{{if .To}} · untick anyone who shouldn't get it{{end}}</span></summary>
+  <div class="k-fold-body k-scroll">
+  {{if .To}}
+  <table class="k-table">
+    <thead><tr><th><input type="checkbox" id="tick-all" checked aria-label="tick or untick everyone"></th><th>who</th><th>email</th><th>from</th><th>{first}</th><th></th></tr></thead>
+    <tbody>
+    {{- range .To}}
+      <tr>
+        <td><input type="checkbox" name="to" value="{{.ID}}" checked aria-label="send to {{.Email}}"></td>
+        <td>{{if .Handle}}@{{.Handle}}{{else}}<span class="k-dim">not joined</span>{{end}}{{with .Name}} <span class="k-dim">· {{.}}</span>{{end}}</td>
+        <td class="k-dim">{{.Email}}</td>
+        <td class="k-dim">{{or .Source "here"}}</td>
+        <td>{{.First}}</td>
+        <td>{{if .Failed}}<span class="k-accent">failed {{ago .At}}: {{.Failed}}</span>{{end}}</td>
+      </tr>
+    {{- end}}
+    </tbody>
+  </table>
+  {{else}}<p class="k-empty">everyone has it.</p>{{end}}
+  </div>
+</details>
+{{if .To}}
 <div class="k-submit">
-  <button class="k-cmd k-primary"{{if not .L.Ready}} disabled title="send it to yourself first"{{end}} data-confirm="send it to everyone ticked? It can't be unsent.">send to the ticked ({{.Picked}} now)</button>
+  <button class="k-cmd k-primary"{{if not .L.Ready}} disabled title="send it to yourself first"{{end}} data-confirm="sure? click to send">send to <span id="ticked">{{.Picked}}</span> ticked</button>
+  <span class="k-dim k-small">two clicks: the second sends. One every 3 s, and this page follows along.</span>
 </div>
+{{end}}
 </form>
+<script>
+(() => {
+  const f = document.getElementById("send-form"), n = document.getElementById("ticked"), all = document.getElementById("tick-all");
+  if (!f || !n) return;
+  const boxes = () => [...f.querySelectorAll('input[name="to"]')];
+  const count = () => { const b = boxes(), c = b.filter(x => x.checked).length; n.textContent = c; if (all) { all.checked = c === b.length; all.indeterminate = c > 0 && c < b.length; } };
+  f.addEventListener("change", (e) => { if (e.target === all) boxes().forEach(x => x.checked = all.checked); count(); });
+})();
+</script>
 {{end}}
 
-<h2>log</h2>
+{{if .Got}}
+<details class="k-fold">
+  <summary>✓ got it <span class="k-dim">{{len .Got}}</span></summary>
+  <div class="k-fold-body k-scroll"><table class="k-table"><tbody>
+  {{- range .Got}}
+    <tr><td>✓</td><td>{{if .Handle}}@{{.Handle}}{{else}}<span class="k-dim">not joined</span>{{end}}{{with .Name}} <span class="k-dim">· {{.}}</span>{{end}}</td><td class="k-dim">{{.Email}}</td><td class="k-dim">{{ago .At}}</td><td class="k-dim">{{if .Stopped}}stopped letters since{{end}}</td></tr>
+  {{- end}}
+  </tbody></table></div>
+</details>
+{{end}}
+{{if .Stopped}}
+<details class="k-fold">
+  <summary>stopped letters <span class="k-dim">{{len .Stopped}} · never sent to</span></summary>
+  <div class="k-fold-body k-scroll"><table class="k-table"><tbody>
+  {{- range .Stopped}}
+    <tr><td>—</td><td>{{if .Handle}}@{{.Handle}}{{else}}<span class="k-dim">not joined</span>{{end}}</td><td class="k-dim">{{.Email}}</td></tr>
+  {{- end}}
+  </tbody></table></div>
+</details>
+{{end}}
+
+<details class="k-fold k-plain">
+<summary>log <span class="k-dim">{{len .Log}} tries, newest first</span></summary>
 <div class="k-scroll">
 <table class="k-table">
   <thead><tr><th>when</th><th>who</th><th>email</th><th></th></tr></thead>
@@ -88,6 +126,7 @@
   </tbody>
 </table>
 </div>
+</details>
 {{if not .L.Sent}}{{if not .Log}}<form method="post" action="/admin/letters/{{.L.ID}}/delete"><button class="k-btn" data-confirm="delete this draft?">delete draft</button></form>{{end}}{{end}}
 {{end}}
 {{end}}

@@ -76,9 +76,11 @@ type letterSend struct {
 
 type recipient struct {
 	user
-	First   string // what {first} becomes for them
-	Got     bool   // already sent this letter
-	Stopped bool   // asked for no letters
+	First   string    // what {first} becomes for them
+	Got     bool      // already sent this letter
+	Stopped bool      // asked for no letters
+	Failed  string    // the last try's error, if it failed
+	At      time.Time // when it was sent (or last tried)
 }
 
 type picRow struct{ Name, Size string }
@@ -215,9 +217,9 @@ func (s *store) dropLetterPic(id int64, name string) error {
 
 // recipients is everyone with an address: joined or not, minus banned and leaving accounts.
 func (s *store) recipients(letterID int64) ([]recipient, error) {
-	rows, err := s.db.Query(`SELECT EXISTS (SELECT 1 FROM letter_sends x WHERE x.letter_id = ? AND x.user_id = u.id AND x.err = ''),
+	rows, err := s.db.Query(`SELECT x.err IS NOT NULL AND x.err = '', coalesce(x.err, ''), coalesce(x.at, 0),
 	  EXISTS (SELECT 1 FROM letter_stops t WHERE t.user_id = u.id), `+userCols+`
-	  FROM users u WHERE u.banned_at IS NULL AND u.delete_at IS NULL ORDER BY u.handle IS NULL, u.handle, u.name, u.email`, letterID)
+	  FROM users u LEFT JOIN letter_sends x ON x.letter_id = ? AND x.user_id = u.id WHERE u.banned_at IS NULL AND u.delete_at IS NULL ORDER BY u.handle IS NULL, u.handle, u.name, u.email`, letterID)
 	if err != nil {
 		return nil, err
 	}
@@ -225,11 +227,15 @@ func (s *store) recipients(letterID int64) ([]recipient, error) {
 	list := []recipient{}
 	for rows.Next() {
 		var r recipient
-		u, err := scanUser(rows, &r.Got, &r.Stopped)
+		var at int64
+		u, err := scanUser(rows, &r.Got, &r.Failed, &at, &r.Stopped)
 		if err != nil {
 			return nil, err
 		}
 		r.user, r.First = *u, firstName(u)
+		if at > 0 {
+			r.At = time.Unix(at, 0)
+		}
 		list = append(list, r)
 	}
 	return list, rows.Err()
@@ -335,7 +341,8 @@ type letterData struct {
 	L                        *letter
 	Subject, Preheader, Body ui.Field
 	Pics                     []picRow
-	To                       []recipient
+	To                       []recipient // not sent yet (failed ones included): the ticked list
+	Got, Stopped             []recipient
 	Log                      []letterSend
 	Sending                  bool
 	Picked                   int // how many are ticked by default
@@ -361,15 +368,23 @@ func (a *app) letterPage(w http.ResponseWriter, r *http.Request, me *user, _ int
 	for _, p := range pics {
 		d.Pics = append(d.Pics, picRow{p.Name, strconv.Itoa((cap(p.Data)+1023)/1024) + " KB"})
 	}
-	if d.To, err = a.db.recipients(l.ID); err != nil {
+	all, err := a.db.recipients(l.ID)
+	if err != nil {
 		a.fail(w, r, err)
 		return
 	}
-	for _, t := range d.To {
-		if !t.Got && !t.Stopped {
-			d.Picked++
+	d.To, d.Got, d.Stopped = []recipient{}, []recipient{}, []recipient{}
+	for _, t := range all {
+		switch {
+		case t.Got:
+			d.Got = append(d.Got, t)
+		case t.Stopped:
+			d.Stopped = append(d.Stopped, t)
+		default:
+			d.To = append(d.To, t)
 		}
 	}
+	d.Picked = len(d.To)
 	if d.Log, err = a.db.letterLog(l.ID); err != nil {
 		a.fail(w, r, err)
 		return
