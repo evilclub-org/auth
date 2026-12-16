@@ -1,0 +1,18 @@
+{{define "main"}}
+<p class="k-prompt">ls ~/letters</p>
+<h1>letters</h1>
+<p class="k-dim">Big emails to everyone with an address here, joined or not. You send each one to yourself first.</p>
+<div class="k-rows">
+{{- range .Data.Letters}}
+  <div class="k-row">
+    {{if .Sent}}{{chip "ended" "sent"}}{{else}}{{chip "soon" "draft"}}{{end}}
+    <span class="k-dim k-w12">{{date .Created}}</span>
+    <a class="k-row-link k-grow" href="/admin/letters/{{.ID}}">{{or .Subject "(no subject yet)"}}</a>
+    <span class="k-dim">{{if .Sent}}{{.Sent}} sent{{end}}{{if .Failed}} · {{.Failed}} failed{{end}}</span>
+  </div>
+{{- else}}
+  <p class="k-empty">no letters yet.</p>
+{{- end}}
+</div>
+<form method="post" action="/admin/letters"><button class="k-cmd k-primary">new letter</button></form>
+{{end}}

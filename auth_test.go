@@ -440,7 +440,7 @@ func TestSafeNext(t *testing.T) {
 }
 
 func TestMailHeaders(t *testing.T) {
-	m := string(build("club@example.com", "a@example.com\r\nBcc: b@example.com", "hi\nthere", "text", "<p>html</p>"))
+	m := string(build("club@example.com", "a@example.com\r\nBcc: b@example.com", "hi\nthere", "text", "<p>html</p>", nil, nil))
 	if strings.Contains(m, "\r\nBcc:") {
 		t.Error("a line break in To made a new header")
 	}

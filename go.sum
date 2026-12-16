@@ -4,6 +4,8 @@ github.com/evilclub-org/kit v0.1.4 h1:2U6q0+7q3YoV32hIu+mwrhxFMdsQ4XGVeV4YOo18+1
 github.com/evilclub-org/kit v0.1.4/go.mod h1:n1LCdijDXsoWFus9tRMOo0tu8EOXWwVfvOPxm3FKTv4=
 github.com/evilclub-org/kit v0.1.5 h1:WemcejZyLIE4LIMxf4gMGTUPk2YLJoTKL9Wnj86E6SY=
 github.com/evilclub-org/kit v0.1.5/go.mod h1:n1LCdijDXsoWFus9tRMOo0tu8EOXWwVfvOPxm3FKTv4=
+github.com/evilclub-org/kit v0.1.9 h1:zHRljxPPUyxgNye52rKN0xygiHuit5rRYHN3aqgVPiI=
+github.com/evilclub-org/kit v0.1.9/go.mod h1:n1LCdijDXsoWFus9tRMOo0tu8EOXWwVfvOPxm3FKTv4=
 github.com/google/pprof v0.0.0-20261016150608-1facf8f91b50 h1:PlNWJRxu5APSV0pWqfIsZ0qt9OOGHSWfZQ4zvx+WgWs=
 github.com/google/pprof v0.0.0-20261016150608-1facf8f91b50/go.mod h1:yUo1AMMpsPIDFGuwDK8nLcf8+vvAd5l2O6JDZ6hpwrM=
 github.com/google/uuid v1.6.0 h1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=

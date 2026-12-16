@@ -1,0 +1,19 @@
+{{define "main"}}
+{{with .Data}}
+<p class="k-prompt">unsubscribe</p>
+<h1>letters</h1>
+{{if .Bad}}
+  <p>That link doesn't work. If you'd like no more letters, reply to one and say so.</p>
+{{else if .Done}}
+  {{if .Stopped}}
+  <p class="k-note" role="status">Done: no more letters. Login emails still reach you, if you ask for one.</p>
+  <form method="post" action="/me/stop-letters?t={{.Token}}"><input type="hidden" name="again" value="1"><button class="k-btn">send me letters again</button></form>
+  {{else}}
+  <p class="k-note" role="status">You'll get letters again.</p>
+  {{end}}
+{{else}}
+  <p>Stop getting evil club letters? Login emails still reach you, if you ask for one.</p>
+  <form method="post" action="/me/stop-letters?t={{.Token}}"><button class="k-cmd k-primary">stop letters</button></form>
+{{end}}
+{{end}}
+{{end}}

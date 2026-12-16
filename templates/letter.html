@@ -1,0 +1,93 @@
+{{define "main"}}
+{{with .Data}}
+<p class="k-prompt">vim ~/letters/{{.L.ID}}</p>
+<h1>{{or .L.Subject "new letter"}}</h1>
+{{with .Did}}<p class="k-note" role="status">
+  {{- if eq . "saved"}}Saved.{{if not $.Data.L.Ready}} Send it to yourself to check it.{{end}}
+  {{- else if eq . "pic"}}Picture added. Put <code>![what it shows](its-name)</code> in the letter where it goes.
+  {{- else if eq . "pic-too-big"}}That picture didn't arrive: up to 3 MB.
+  {{- else if eq . "pic-kind"}}Pictures are JPEG, PNG or GIF (no WebP: some mail apps can't show it).
+  {{- else if eq . "tested"}}Sent to you. Look at it in your inbox; then send it to everyone below.
+  {{- else if eq . "test-failed"}}It didn't send to you: the mail server said no. Nothing went to anyone else.
+  {{- else if eq . "test-first"}}Send it to yourself first, after the last change.
+  {{- else if eq . "nobody"}}Nobody ticked (or everyone ticked already has it).
+  {{- else if eq . "busy"}}It's already sending.
+  {{- else if eq . "sending"}}Sending, one every few seconds. This page follows along.
+  {{- end}}</p>{{end}}
+
+<form class="k-panel k-form" method="post" action="/admin/letters/{{.L.ID}}">
+  {{field .Subject}}
+  {{field .Preheader}}
+  {{field .Body}}
+  <div class="k-submit"><button class="k-cmd">save</button> <a class="k-btn" href="/admin/letters/{{.L.ID}}/preview" target="_blank" rel="noopener">preview ↗</a></div>
+</form>
+
+<h2>pictures</h2>
+<div class="k-rows k-tight">
+{{- range .Pics}}
+  <div class="k-row">
+    <a class="k-w16" href="/admin/letters/{{$.Data.L.ID}}/pics/{{.Name}}" target="_blank" rel="noopener">{{.Name}}</a>
+    <code class="k-grow k-dim">![…]({{.Name}})</code>
+    <span class="k-dim">{{.Size}}</span>
+    <span class="k-end"><form method="post" action="/admin/letters/{{$.Data.L.ID}}/pics/{{.Name}}/delete"><button class="k-btn" data-confirm="remove it?">remove</button></form></span>
+  </div>
+{{- else}}
+  <p class="k-empty">no pictures.</p>
+{{- end}}
+</div>
+<form class="k-actions" method="post" action="/admin/letters/{{.L.ID}}/pics" enctype="multipart/form-data">
+  <input name="pic" type="file" accept="image/jpeg,image/png,image/gif" required>
+  <button class="k-btn">add picture</button>
+</form>
+
+<h2>send</h2>
+{{if .Sending}}
+  <p class="k-note" role="status">Sending… {{.L.Sent}} sent{{if .L.Failed}}, {{.L.Failed}} failed{{end}}. Leave this page open or not; it keeps going.</p>
+{{else}}
+<form method="post" action="/admin/letters/{{.L.ID}}/test">
+  <button class="k-cmd{{if not .L.Ready}} k-primary{{end}}">send to me</button>
+  <span class="k-dim k-small">{{if .L.Ready}}sent to you {{ago .L.Tested}}, after the last change{{else}}needed after every change{{end}}</span>
+</form>
+<form method="post" action="/admin/letters/{{.L.ID}}/send">
+<div class="k-scroll">
+<table class="k-table">
+  <thead><tr><th></th><th>who</th><th>email</th><th>from</th><th>{first}</th><th></th></tr></thead>
+  <tbody>
+  {{- range .To}}
+    <tr{{if or .Got .Stopped}} class="k-faded"{{end}}>
+      <td><input type="checkbox" name="to" value="{{.ID}}" aria-label="send to {{.Email}}"{{if not (or .Got .Stopped)}} checked{{else}} disabled{{end}}></td>
+      <td>{{if .Handle}}@{{.Handle}}{{else}}<span class="k-dim">not joined</span>{{end}}{{with .Name}} <span class="k-dim">· {{.}}</span>{{end}}</td>
+      <td class="k-dim">{{.Email}}</td>
+      <td class="k-dim">{{or .Source "here"}}</td>
+      <td>{{.First}}</td>
+      <td class="k-dim">{{if .Got}}got it{{end}}{{if and .Got .Stopped}} · {{end}}{{if .Stopped}}stopped letters{{end}}</td>
+    </tr>
+  {{- else}}
+    <tr><td colspan="6" class="k-empty">nobody to send to.</td></tr>
+  {{- end}}
+  </tbody>
+</table>
+</div>
+<div class="k-submit">
+  <button class="k-cmd k-primary"{{if not .L.Ready}} disabled title="send it to yourself first"{{end}} data-confirm="send it to everyone ticked? It can't be unsent.">send to the ticked ({{.Picked}} now)</button>
+</div>
+</form>
+{{end}}
+
+<h2>log</h2>
+<div class="k-scroll">
+<table class="k-table">
+  <thead><tr><th>when</th><th>who</th><th>email</th><th></th></tr></thead>
+  <tbody>
+  {{- range .Log}}
+    <tr><td class="k-dim">{{ago .At}}</td><td>{{if .Handle}}@{{.Handle}}{{else}}<span class="k-dim">not joined</span>{{end}}</td><td class="k-dim">{{.Email}}</td>
+      <td>{{if .Err}}<span class="k-accent">failed: {{.Err}}</span>{{else}}sent{{end}}</td></tr>
+  {{- else}}
+    <tr><td colspan="4" class="k-empty">not sent to anyone yet.</td></tr>
+  {{- end}}
+  </tbody>
+</table>
+</div>
+{{if not .L.Sent}}{{if not .Log}}<form method="post" action="/admin/letters/{{.L.ID}}/delete"><button class="k-btn" data-confirm="delete this draft?">delete draft</button></form>{{end}}{{end}}
+{{end}}
+{{end}}

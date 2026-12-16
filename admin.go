@@ -21,6 +21,7 @@ var adminSide = []ui.Link{
 	{Text: "quests", Href: "/admin/quests", Key: "5"},
 	{Text: "awards", Href: "/admin/awards", Key: "6"},
 	{Text: "notify", Href: "/admin/notify", Key: "7"},
+	{Text: "letters", Href: "/admin/letters"},
 	{Text: "site text", Href: "/admin/text", Key: "8"},
 	{Text: "settings", Href: "/admin/settings", Key: "9"},
 	{Text: "activity", Href: "/admin/activity", Key: "0"},

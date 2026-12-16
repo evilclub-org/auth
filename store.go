@@ -76,7 +76,7 @@ func openStore(path string) (*store, error) {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1) // one writer, no "database is locked"; the club is small
-	if _, err := db.Exec(schema); err != nil {
+	if _, err := db.Exec(schema + letterSchema); err != nil {
 		db.Close()
 		return nil, err
 	}

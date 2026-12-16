@@ -30,12 +30,17 @@ type app struct {
 	site   string          // public origin; email links start with it
 	admins map[string]bool // ADMIN_EMAILS, lowercased: always admins, whatever the database says
 	send   func(to string, m mail.Message) error
-	demo   bool // no email: the link shows on the page instead
+	mailer func(to string, m mail.Message, extra [][2]string, pics []pic) error // letters
+	sleep  func(time.Duration)                                                  // between letters; tests skip it
+	demo   bool                                                                 // no email: the link shows on the page instead
 	limit  *limiter
 	cookie string // "__Host-evil_session" over https, which also forces Secure and Path=/
 	secure bool
 	key    string // INTERNAL_KEY, shared with site
 	hook   string // where site listens for "someone joined", "someone logged in"
+
+	sendingMu sync.Mutex
+	sending   map[int64]bool // letters being sent right now
 
 	noteMu sync.Mutex // the login page's note, from site (see loginNote)
 	note   string
@@ -81,7 +86,8 @@ func newApp() (*app, error) {
 		return nil, err
 	}
 
-	a := &app{db: db, site: site, demo: demo, limit: newLimiter(), admins: map[string]bool{}}
+	a := &app{db: db, site: site, demo: demo, limit: newLimiter(), admins: map[string]bool{},
+		sending: map[int64]bool{}, sleep: time.Sleep}
 	for _, e := range strings.Split(evil.Env("ADMIN_EMAILS", ""), ",") {
 		if e = strings.ToLower(strings.TrimSpace(e)); e != "" {
 			a.admins[e] = true
@@ -98,6 +104,10 @@ func newApp() (*app, error) {
 	switch m := smtpFromEnv(); {
 	case demo:
 		a.send = func(string, mail.Message) error { return nil }
+		a.mailer = func(to string, m mail.Message, _ [][2]string, _ []pic) error {
+			log.Printf("demo letter %q to a %d-character address", m.Subject, len(to))
+			return nil
+		}
 		if len(a.admins) == 0 {
 			a.admins["admin@example.com"] = true
 		}
@@ -105,6 +115,7 @@ func newApp() (*app, error) {
 		return nil, fmt.Errorf("set SMTP_USER and SMTP_PASS so login links can be emailed, or DEMO=1 to try it out")
 	default:
 		a.send = m.send
+		a.mailer = m.sendWith
 	}
 
 	a.ui, err = ui.New(ui.Config{Kit: "/_kit/auth", SiteURL: site}, pages, "templates/*.html")
@@ -142,6 +153,20 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("GET /admin/members", a.admin(a.membersPage))
 	mux.HandleFunc("GET /admin/members.csv", a.admin(a.membersCSV))
 	mux.HandleFunc("POST /admin/members/{id}/{do}", a.admin(a.memberDo))
+
+	mux.HandleFunc("GET /admin/letters", a.admin(a.lettersPage))
+	mux.HandleFunc("POST /admin/letters", a.admin(a.addLetter))
+	mux.HandleFunc("GET /admin/letters/{id}", a.admin(a.letterPage))
+	mux.HandleFunc("POST /admin/letters/{id}", a.admin(a.saveLetter))
+	mux.HandleFunc("POST /admin/letters/{id}/delete", a.admin(a.dropLetter))
+	mux.HandleFunc("GET /admin/letters/{id}/preview", a.admin(a.previewLetter))
+	mux.HandleFunc("POST /admin/letters/{id}/pics", a.admin(a.addPic))
+	mux.HandleFunc("GET /admin/letters/{id}/pics/{name}", a.admin(a.showPic))
+	mux.HandleFunc("POST /admin/letters/{id}/pics/{name}/delete", a.admin(a.dropPic))
+	mux.HandleFunc("POST /admin/letters/{id}/test", a.admin(a.testLetter))
+	mux.HandleFunc("POST /admin/letters/{id}/send", a.admin(a.sendLetter))
+	mux.HandleFunc("GET /me/stop-letters", a.stopPage)
+	mux.HandleFunc("POST /me/stop-letters", a.stopLetters)
 
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		a.ui.Error(w, r, http.StatusNotFound, ui.Page{})
