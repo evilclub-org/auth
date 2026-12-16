@@ -12,6 +12,7 @@
   {{- else if eq . "test-first"}}Send it to yourself first, after the last change.
   {{- else if eq . "nobody"}}Nobody ticked (or everyone ticked already has it).
   {{- else if eq . "busy"}}It's already sending.
+  {{- else if eq . "diary"}}{{if $.Data.InDiary}}It's in the diary{{if not $.Data.L.Sent}} (shown once it's sent){{end}}: <a href="/diary/{{$.Data.L.ID}}">/diary/{{$.Data.L.ID}}</a>.{{else}}Taken out of the diary.{{end}}
   {{- else if eq . "sending"}}Sending, one every few seconds. This page follows along.
   {{- end}}</p>{{end}}
 
@@ -110,6 +111,16 @@
   </tbody></table></div>
 </details>
 {{end}}
+
+<h2>diary</h2>
+<form class="k-actions" method="post" action="/admin/letters/{{.L.ID}}/diary">
+  {{if .InDiary}}<input type="hidden" name="on" value="0">
+  <span>Shown to anyone at <a href="/diary/{{.L.ID}}">/diary/{{.L.ID}}</a>{{if not .L.Sent}} once it's sent{{end}}, without names or addresses.</span>
+  <button class="k-btn">take it out</button>
+  {{else}}<input type="hidden" name="on" value="1">
+  <span class="k-dim">Not public. In the diary, anyone can read it at /diary, without names or addresses ({first} reads "there").</span>
+  <button class="k-btn">put it in the diary</button>{{end}}
+</form>
 
 <details class="k-fold k-plain">
 <summary>log <span class="k-dim">{{len .Log}} tries, newest first</span></summary>

@@ -347,6 +347,7 @@ type letterData struct {
 	Sending                  bool
 	Picked                   int // how many are ticked by default
 	Did                      string
+	InDiary                  bool
 }
 
 func (a *app) letterPage(w http.ResponseWriter, r *http.Request, me *user, _ int64) {
@@ -386,6 +387,10 @@ func (a *app) letterPage(w http.ResponseWriter, r *http.Request, me *user, _ int
 	}
 	d.Picked = len(d.To)
 	if d.Log, err = a.db.letterLog(l.ID); err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	if d.InDiary, err = a.db.inDiary(l.ID); err != nil {
 		a.fail(w, r, err)
 		return
 	}

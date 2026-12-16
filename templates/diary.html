@@ -1,0 +1,16 @@
+{{define "main"}}
+<p class="k-prompt">ls ~/diary</p>
+<h1>diary</h1>
+<p class="k-dim">Letters we sent to everyone who signed up. <a href="/login">Sign up</a> to get the next one.</p>
+<div class="k-rows">
+{{- range .Data.Entries}}
+  <div class="k-row">
+    <span class="k-dim k-w12">{{date .Sent}}</span>
+    <a class="k-row-link k-w16" href="/diary/{{.ID}}">{{.Subject}}</a>
+    <span class="k-grow k-dim">{{.Preheader}}</span>
+  </div>
+{{- else}}
+  <p class="k-empty">no letters yet.</p>
+{{- end}}
+</div>
+{{end}}

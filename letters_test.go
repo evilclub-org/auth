@@ -157,6 +157,39 @@ func TestLetters(t *testing.T) {
 	if !strings.Contains(boss.get(page).Body.String(), "failed: ") {
 		t.Error("the log doesn't show the failure")
 	}
+
+	// the diary: nothing until an admin puts it there, then anyone reads it without names
+	anyone := ta.browser()
+	if w := anyone.get("/diary/1"); w.Code != http.StatusNotFound {
+		t.Errorf("a letter not in the diary = %d", w.Code)
+	}
+	if w := anyone.get("/diary/1/chess.png"); w.Code != http.StatusNotFound {
+		t.Errorf("its picture = %d", w.Code)
+	}
+	if w := nyx.post(page+"/diary", url.Values{"on": {"1"}}); w.Code != http.StatusForbidden {
+		t.Errorf("a member put it in the diary: %d", w.Code)
+	}
+	boss.post(page+"/diary", url.Values{"on": {"1"}})
+	if w := anyone.get("/diary"); !strings.Contains(w.Body.String(), `href="/diary/1"`) {
+		t.Error("the diary doesn't list it")
+	}
+	w = anyone.get("/diary/1")
+	html := w.Body.String()
+	if w.Code != 200 || !strings.Contains(html, "Hi there, it") || !strings.Contains(html, `src="/diary/1/chess.png"`) {
+		t.Errorf("diary page = %d", w.Code)
+	}
+	for _, private := range []string{"nyx@example.com", "kostya@example.com", "boss@example.com", "Kostya", "stop-letters", "stop_"} {
+		if strings.Contains(html, private) {
+			t.Errorf("the diary page shows %q", private)
+		}
+	}
+	if w := anyone.get("/diary/1/chess.png"); w.Code != 200 {
+		t.Errorf("its picture = %d", w.Code)
+	}
+	boss.post(page+"/diary", url.Values{"on": {"0"}})
+	if w := anyone.get("/diary/1"); w.Code != http.StatusNotFound {
+		t.Errorf("taken out, still shown: %d", w.Code)
+	}
 }
 
 func waitFor(t *testing.T, ok func() bool) {

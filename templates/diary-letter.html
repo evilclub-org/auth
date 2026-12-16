@@ -1,0 +1,11 @@
+{{define "main"}}
+{{with .Data}}
+<p class="k-prompt">cat ~/diary/{{.E.ID}}</p>
+<h1>{{.E.Subject}}</h1>
+<p class="k-dim">sent {{date .E.Sent}} to everyone who signed up · <a href="/diary">all letters</a></p>
+<article class="k-panel ev-letter">
+{{range .Blocks}}{{.}}{{end}}
+</article>
+<p class="k-dim"><a href="/login">Sign up</a> to get the next one by email.</p>
+{{end}}
+{{end}}

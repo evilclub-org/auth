@@ -165,6 +165,10 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("POST /admin/letters/{id}/pics/{name}/delete", a.admin(a.dropPic))
 	mux.HandleFunc("POST /admin/letters/{id}/test", a.admin(a.testLetter))
 	mux.HandleFunc("POST /admin/letters/{id}/send", a.admin(a.sendLetter))
+	mux.HandleFunc("POST /admin/letters/{id}/diary", a.admin(a.diaryToggle))
+	mux.HandleFunc("GET /diary", a.diaryPage)
+	mux.HandleFunc("GET /diary/{id}", a.diaryLetter)
+	mux.HandleFunc("GET /diary/{id}/{name}", a.diaryPic)
 	mux.HandleFunc("GET /me/stop-letters", a.stopPage)
 	mux.HandleFunc("POST /me/stop-letters", a.stopLetters)
 
