@@ -6,8 +6,7 @@
 {{- range .Data.Entries}}
   <div class="k-row">
     <span class="k-dim k-w12">{{date .Sent}}</span>
-    <a class="k-row-link k-w16" href="/diary/{{.ID}}">{{.Subject}}</a>
-    <span class="k-grow k-dim">{{.Preheader}}</span>
+    <a class="k-row-link k-grow" href="/diary/{{.ID}}">{{.Subject}}</a>
   </div>
 {{- else}}
   <p class="k-empty">no letters yet.</p>
